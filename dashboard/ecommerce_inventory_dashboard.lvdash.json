@@ -1,0 +1,897 @@
+{
+  "datasets": [
+    {
+      "name": "7529098c",
+      "displayName": "inventory_by_category",
+      "queryLines": [
+        "\r\n",
+        "-- Query 1: Inventory value by category\r\n",
+        "\r\n",
+        "SELECT\r\n",
+        "    c.category_name,\r\n",
+        "    COUNT(*) AS total_products,\r\n",
+        "    SUM(f.stock) AS total_stock,\r\n",
+        "    ROUND(AVG(f.price), 2) AS average_price,\r\n",
+        "    ROUND(SUM(f.inventory_value), 2)\r\n",
+        "        AS total_inventory_value\r\n",
+        "\r\n",
+        "FROM workspace.gold.fact_products f\r\n",
+        "\r\n",
+        "INNER JOIN workspace.gold.dim_category c\r\n",
+        "    ON f.category_key = c.category_key\r\n",
+        "\r\n",
+        "GROUP BY c.category_name\r\n",
+        "\r\n",
+        "ORDER BY total_inventory_value DESC;\r\n"
+      ]
+    },
+    {
+      "name": "ac9bf06a",
+      "displayName": "top_rated_products",
+      "queryLines": [
+        "\r\n",
+        "-- Query 2: Top 10 highest-rated products\r\n",
+        "\r\n",
+        "SELECT\r\n",
+        "    p.product_id,\r\n",
+        "    p.product_name,\r\n",
+        "    c.category_name,\r\n",
+        "    b.brand_name,\r\n",
+        "    f.price,\r\n",
+        "    f.rating,\r\n",
+        "    f.stock\r\n",
+        "\r\n",
+        "FROM workspace.gold.fact_products f\r\n",
+        "\r\n",
+        "INNER JOIN workspace.gold.dim_product p\r\n",
+        "    ON f.product_id = p.product_id\r\n",
+        "\r\n",
+        "INNER JOIN workspace.gold.dim_category c\r\n",
+        "    ON f.category_key = c.category_key\r\n",
+        "\r\n",
+        "INNER JOIN workspace.gold.dim_brand b\r\n",
+        "    ON f.brand_key = b.brand_key\r\n",
+        "\r\n",
+        "ORDER BY\r\n",
+        "\r\n",
+        "    f.rating DESC,\r\n",
+        "    p.product_id ASC\r\n",
+        "\r\n",
+        "LIMIT 10;\r\n"
+      ]
+    },
+    {
+      "name": "df05beb2",
+      "displayName": "low_stock_products",
+      "queryLines": [
+        "\r\n",
+        "-- Query 3: Low-stock product analysis\r\n",
+        "\r\n",
+        "SELECT\r\n",
+        "    p.product_id,\r\n",
+        "    p.product_name,\r\n",
+        "    c.category_name,\r\n",
+        "    b.brand_name,\r\n",
+        "    f.stock,\r\n",
+        "    f.price,\r\n",
+        "\r\n",
+        "    CASE\r\n",
+        "        WHEN f.stock = 0 THEN 'Out of Stock'\r\n",
+        "        WHEN f.stock <= 5 THEN 'Critical'\r\n",
+        "        WHEN f.stock <= 10 THEN 'Low Stock'\r\n",
+        "        ELSE 'Sufficient'\r\n",
+        "    END AS stock_status\r\n",
+        "\r\n",
+        "FROM workspace.gold.fact_products f\r\n",
+        "\r\n",
+        "INNER JOIN workspace.gold.dim_product p\r\n",
+        "    ON f.product_id = p.product_id\r\n",
+        "\r\n",
+        "INNER JOIN workspace.gold.dim_category c\r\n",
+        "    ON f.category_key = c.category_key\r\n",
+        "\r\n",
+        "INNER JOIN workspace.gold.dim_brand b\r\n",
+        "    ON f.brand_key = b.brand_key\r\n",
+        "\r\n",
+        "WHERE f.stock <= 10\r\n",
+        "\r\n",
+        "ORDER BY\r\n",
+        "    f.stock ASC,\r\n",
+        "    p.product_id ASC;\r\n"
+      ]
+    },
+    {
+      "name": "669e301c",
+      "displayName": "brand_performance",
+      "queryLines": [
+        "\r\n",
+        "-- Query 4: Brand-wise product performance\r\n",
+        "\r\n",
+        "SELECT\r\n",
+        "    b.brand_name,\r\n",
+        "    COUNT(*) AS total_products,\r\n",
+        "    ROUND(AVG(f.rating), 2) AS average_rating,\r\n",
+        "    ROUND(AVG(f.price), 2) AS average_price,\r\n",
+        "    SUM(f.stock) AS total_stock,\r\n",
+        "    ROUND(SUM(f.inventory_value), 2)\r\n",
+        "        AS total_inventory_value\r\n",
+        "\r\n",
+        "FROM workspace.gold.fact_products f\r\n",
+        "\r\n",
+        "INNER JOIN workspace.gold.dim_brand b\r\n",
+        "    ON f.brand_key = b.brand_key\r\n",
+        "\r\n",
+        "WHERE b.brand_name <> 'Unknown'\r\n",
+        "\r\n",
+        "GROUP BY b.brand_name\r\n",
+        "\r\n",
+        "ORDER BY\r\n",
+        "    average_rating DESC,\r\n",
+        "    total_products DESC,\r\n",
+        "    b.brand_name ASC;\r\n"
+      ]
+    },
+    {
+      "name": "24af536e",
+      "displayName": "discount_analysis",
+      "queryLines": [
+        "\r\n",
+        "-- Query 5: Discount analysis by category\r\n",
+        "\r\n",
+        "SELECT\r\n",
+        "    c.category_name,\r\n",
+        "    COUNT(*) AS total_products,\r\n",
+        "\r\n",
+        "    ROUND(AVG(f.price), 2)\r\n",
+        "        AS average_original_price,\r\n",
+        "\r\n",
+        "    ROUND(AVG(f.discounted_price), 2)\r\n",
+        "        AS average_discounted_price,\r\n",
+        "\r\n",
+        "    ROUND(AVG(f.discount_percentage), 2)\r\n",
+        "        AS average_discount_percentage,\r\n",
+        "\r\n",
+        "    ROUND(MAX(f.discount_percentage), 2)\r\n",
+        "        AS maximum_discount_percentage,\r\n",
+        "\r\n",
+        "    ROUND(\r\n",
+        "        AVG(f.price - f.discounted_price),\r\n",
+        "        2\r\n",
+        "    ) AS average_savings_per_product\r\n",
+        "\r\n",
+        "FROM workspace.gold.fact_products f\r\n",
+        "\r\n",
+        "INNER JOIN workspace.gold.dim_category c\r\n",
+        "    ON f.category_key = c.category_key\r\n",
+        "\r\n",
+        "GROUP BY c.category_name\r\n",
+        "\r\n",
+        "ORDER BY average_discount_percentage DESC;\r\n"
+      ]
+    },
+    {
+      "name": "b9c7ad42",
+      "displayName": "business_kpis",
+      "queryLines": [
+        "\r\n",
+        "SELECT\r\n",
+        "    COUNT(*) AS total_products,\r\n",
+        "\r\n",
+        "    COUNT(DISTINCT category_key)\r\n",
+        "        AS total_categories,\r\n",
+        "\r\n",
+        "    SUM(stock) AS total_stock_units,\r\n",
+        "\r\n",
+        "    ROUND(SUM(inventory_value), 2)\r\n",
+        "        AS total_inventory_value,\r\n",
+        "\r\n",
+        "    ROUND(AVG(rating), 2)\r\n",
+        "        AS average_product_rating,\r\n",
+        "\r\n",
+        "    COUNT_IF(stock <= 10)\r\n",
+        "        AS low_stock_products\r\n",
+        "\r\n",
+        "FROM workspace.gold.fact_products;\r\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "8f6fddea",
+      "displayName": "Inventory Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_total_products",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "b9c7ad42",
+                  "fields": [
+                    {
+                      "name": "max(total_products)",
+                      "expression": "MAX(`total_products`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Products"
+              },
+              "sparkChart": {
+                "hide": true
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(total_products)",
+                  "format": {
+                    "abbreviation": "none",
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_total_inventory_value",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "b9c7ad42",
+                  "fields": [
+                    {
+                      "name": "max(total_inventory_value)",
+                      "expression": "MAX(`total_inventory_value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Inventory Value"
+              },
+              "sparkChart": {
+                "hide": true
+              },
+              "style": {
+                "fontColor": {
+                  "dark": "#EBEBEB",
+                  "light": "#EBEBEB"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(total_inventory_value)",
+                  "format": {
+                    "abbreviation": "none",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 0,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBackgroundColor": {
+                "light": "#1F354B",
+                "dark": "#1F354B"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_average_rating",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "b9c7ad42",
+                  "fields": [
+                    {
+                      "name": "max(average_product_rating)",
+                      "expression": "MAX(`average_product_rating`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Product Rating"
+              },
+              "sparkChart": {
+                "hide": true
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(average_product_rating)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "type": "number-plain"
+                  },
+                  "formatTemplate": "{{ @formatted }} / 5"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_low_stock_products",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "b9c7ad42",
+                  "fields": [
+                    {
+                      "name": "max(low_stock_products)",
+                      "expression": "MAX(`low_stock_products`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Low Stock Products"
+              },
+              "sparkChart": {
+                "hide": true
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(low_stock_products)",
+                  "format": {
+                    "abbreviation": "none",
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "inventory_value_by_category",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "7529098c",
+                  "fields": [
+                    {
+                      "name": "category_name",
+                      "expression": "`category_name`"
+                    },
+                    {
+                      "name": "sum(total_inventory_value)",
+                      "expression": "SUM(`total_inventory_value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Inventory Value by Category"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "category_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(total_inventory_value)",
+                  "format": {
+                    "abbreviation": "compact",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  },
+                  "displayName": "Inventory Value",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "top_rated_products",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ac9bf06a",
+                  "fields": [
+                    {
+                      "name": "max(rating)",
+                      "expression": "MAX(`rating`)"
+                    },
+                    {
+                      "name": "product_name",
+                      "expression": "`product_name`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Top 10 Highest Rated Products"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "max(rating)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "Rating",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "product_name",
+                  "displayName": "Product",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 4,
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "avg_discount_by_category",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "24af536e",
+                  "fields": [
+                    {
+                      "name": "category_name",
+                      "expression": "`category_name`"
+                    },
+                    {
+                      "name": "max(average_discount_percentage)",
+                      "expression": "MAX(`average_discount_percentage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Discount by Category"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "category_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "max(average_discount_percentage)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  },
+                  "formatTemplate": "{{ @formatted }}%",
+                  "displayName": "Avg. Discount",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 4,
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "low_stock_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "df05beb2",
+                  "fields": [
+                    {
+                      "name": "product_name",
+                      "expression": "`product_name`"
+                    },
+                    {
+                      "name": "category_name",
+                      "expression": "`category_name`"
+                    },
+                    {
+                      "name": "brand_name",
+                      "expression": "`brand_name`"
+                    },
+                    {
+                      "name": "stock",
+                      "expression": "`stock`"
+                    },
+                    {
+                      "name": "price",
+                      "expression": "`price`"
+                    },
+                    {
+                      "name": "stock_status",
+                      "expression": "`stock_status`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "orders": [
+                    {
+                      "direction": "ASC",
+                      "expression": "`stock`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Low Stock Products (Stock ≤ 10)"
+              },
+              "displayRowNumbers": false,
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "product_name",
+                    "displayName": "Product"
+                  },
+                  {
+                    "fieldName": "category_name",
+                    "displayName": "Category"
+                  },
+                  {
+                    "fieldName": "brand_name",
+                    "displayName": "Brand"
+                  },
+                  {
+                    "fieldName": "stock",
+                    "contentAlignment": "right",
+                    "format": {
+                      "abbreviation": "none",
+                      "type": "number-plain"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Stock"
+                  },
+                  {
+                    "fieldName": "price",
+                    "contentAlignment": "right",
+                    "format": {
+                      "abbreviation": "none",
+                      "currencyCode": "USD",
+                      "decimalPlaces": {
+                        "places": 2,
+                        "type": "max"
+                      },
+                      "type": "number-currency"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Price"
+                  },
+                  {
+                    "fieldName": "stock_status",
+                    "displayName": "Status"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column",
+                    "field": {
+                      "index": 3
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "brand_performance_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "669e301c",
+                  "fields": [
+                    {
+                      "name": "brand_name",
+                      "expression": "`brand_name`"
+                    },
+                    {
+                      "name": "total_products",
+                      "expression": "`total_products`"
+                    },
+                    {
+                      "name": "average_rating",
+                      "expression": "`average_rating`"
+                    },
+                    {
+                      "name": "average_price",
+                      "expression": "`average_price`"
+                    },
+                    {
+                      "name": "total_stock",
+                      "expression": "`total_stock`"
+                    },
+                    {
+                      "name": "total_inventory_value",
+                      "expression": "`total_inventory_value`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "`average_rating`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Brand Performance"
+              },
+              "displayRowNumbers": false,
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "brand_name",
+                    "displayName": "Brand"
+                  },
+                  {
+                    "fieldName": "total_products",
+                    "contentAlignment": "right",
+                    "format": {
+                      "abbreviation": "none",
+                      "type": "number-plain"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Products"
+                  },
+                  {
+                    "fieldName": "average_rating",
+                    "contentAlignment": "right",
+                    "format": {
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "places": 2,
+                        "type": "max"
+                      },
+                      "type": "number-plain"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Avg. Rating"
+                  },
+                  {
+                    "fieldName": "average_price",
+                    "contentAlignment": "right",
+                    "format": {
+                      "abbreviation": "none",
+                      "currencyCode": "USD",
+                      "decimalPlaces": {
+                        "places": 2,
+                        "type": "max"
+                      },
+                      "type": "number-currency"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Avg. Price"
+                  },
+                  {
+                    "fieldName": "total_stock",
+                    "contentAlignment": "right",
+                    "format": {
+                      "abbreviation": "none",
+                      "type": "number-plain"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Total Stock"
+                  },
+                  {
+                    "fieldName": "total_inventory_value",
+                    "contentAlignment": "right",
+                    "format": {
+                      "abbreviation": "none",
+                      "currencyCode": "USD",
+                      "decimalPlaces": {
+                        "places": 0,
+                        "type": "max"
+                      },
+                      "type": "number-currency"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Inventory Value"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 2
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 12,
+            "width": 6,
+            "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
