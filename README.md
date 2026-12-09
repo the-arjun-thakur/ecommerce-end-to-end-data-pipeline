@@ -390,3 +390,18 @@ engineering assignment.
 - Delta Lake
 - DummyJSON
 - GitHub
+
+## Final Assignment Report
+
+The complete project report includes the system architecture,
+data pipeline implementation, dimensional modelling, analytics,
+workflow automation, monitoring and data quality testing.
+
+[Download Final Assignment Report](docs/Ecommerce_Data_Pipeline_Assignment_Report.docx)
+
+## Author
+
+**Arjun Thakur**
+
+Email: arjunthakurji3@gmail.com
+
